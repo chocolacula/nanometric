@@ -1,0 +1,10 @@
+If:
+  PathMatch: .*_test\.cpp
+Diagnostics:
+  ClangTidy:
+    Remove:
+      # Test translation units expand gtest macros that hand a freshly created
+      # TestFactoryBase to a non-owning parameter. The ownership is gtest's, not ours.
+      - cppcoreguidelines-owning-memory
+      # Case tables list each row's fields in order, names on every row would bury the values.
+      - modernize-use-designated-initializers

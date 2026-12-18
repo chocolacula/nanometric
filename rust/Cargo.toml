@@ -1,0 +1,11 @@
+[package]
+name = "nanometric"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+sysinfo = { version = "0.40.5", default-features = false, features = ["component", "disk", "network", "system"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["preserve_order"] }

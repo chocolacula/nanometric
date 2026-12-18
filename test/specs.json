@@ -1,0 +1,136 @@
+{
+  "interval_s": 60,
+  "scenarios": [
+    {
+      "name": "counter total",
+      "steps": [[{ "counter": "gw_messages", "unit": "none", "labels": { "venue": "binance" }, "add": 600 }]],
+      "expected": [{ "name": "gw_messages", "labels": "venue=binance", "value": "600" }]
+    },
+    {
+      "name": "counter total over intervals",
+      "steps": [
+        [{ "counter": "gw_messages", "unit": "none", "labels": { "venue": "binance" }, "add": 600 }],
+        [{ "counter": "gw_messages", "unit": "none", "labels": { "venue": "binance" }, "add": 120 }]
+      ],
+      "expected": [{ "name": "gw_messages", "labels": "venue=binance", "value": "720" }]
+    },
+    {
+      "name": "counter per second",
+      "steps": [[{ "counter": "gw_messages", "unit": "none", "per": "second", "labels": {}, "add": 600 }]],
+      "expected": [{ "name": "gw_messages", "labels": "", "value": "600 · 10/s" }]
+    },
+    {
+      "name": "counter per minute",
+      "steps": [[{ "counter": "gw_messages", "unit": "none", "per": "minute", "labels": {}, "add": 600 }]],
+      "expected": [{ "name": "gw_messages", "labels": "", "value": "600 · 600/min" }]
+    },
+    {
+      "name": "counter rate covers the last interval",
+      "steps": [
+        [{ "counter": "gw_messages", "unit": "none", "per": "second", "labels": {}, "add": 600 }],
+        [{ "counter": "gw_messages", "unit": "none", "per": "second", "labels": {}, "add": 120 }]
+      ],
+      "expected": [{ "name": "gw_messages", "labels": "", "value": "720 · 2/s" }]
+    },
+    {
+      "name": "counter registered in the last interval",
+      "steps": [[], [{ "counter": "gw_messages", "unit": "none", "per": "second", "labels": {}, "add": 120 }]],
+      "expected": [{ "name": "gw_messages", "labels": "", "value": "120 · 2/s" }]
+    },
+    {
+      "name": "counter scaled",
+      "steps": [[{ "counter": "gw_messages", "unit": "none", "labels": {}, "add": 48201330 }]],
+      "expected": [{ "name": "gw_messages", "labels": "", "value": "48.2M" }]
+    },
+    {
+      "name": "counter with unit",
+      "steps": [
+        [{ "counter": "sys_disk_read_bytes", "unit": "bytes", "per": "second", "labels": {}, "add": 1199976000000 }],
+        [{ "counter": "sys_disk_read_bytes", "unit": "bytes", "per": "second", "labels": {}, "add": 24000000 }]
+      ],
+      "expected": [{ "name": "sys_disk_read_bytes", "labels": "", "value": "1.2 TB · 400 kB/s" }]
+    },
+    {
+      "name": "labels in registration order",
+      "steps": [[{ "counter": "gw_reconnects", "unit": "none", "labels": { "venue": "okx", "conn": "2" }, "add": 3 }]],
+      "expected": [{ "name": "gw_reconnects", "labels": "venue=okx conn=2", "value": "3" }]
+    },
+    {
+      "name": "histogram covers the last interval",
+      "steps": [
+        [{ "histogram": "gw_wakeup_to_publish_ns", "unit": "ns", "labels": {}, "record": [1000000] }],
+        [{ "histogram": "gw_wakeup_to_publish_ns", "unit": "ns", "labels": {}, "record": [1000, 2000, 50000] }]
+      ],
+      "expected": [
+        {
+          "name": "gw_wakeup_to_publish_ns",
+          "labels": "",
+          "value": "n 3 · avg 17.7 µs · p50 2.05 µs · p90 50 µs · p99 50 µs · max 50 µs"
+        }
+      ]
+    },
+    {
+      "name": "histogram empty interval",
+      "steps": [
+        [{ "histogram": "gw_wakeup_to_publish_ns", "unit": "ns", "labels": {}, "record": [1000] }],
+        []
+      ],
+      "expected": [{ "name": "gw_wakeup_to_publish_ns", "labels": "", "value": "n 0" }]
+    },
+    {
+      "name": "histogram exact below 32",
+      "steps": [[{ "histogram": "gw_batch", "unit": "none", "labels": {}, "record": [31, 31, 31, 31, 100] }]],
+      "expected": [{ "name": "gw_batch", "labels": "", "value": "n 5 · avg 44.8 · p50 31 · p90 100 · p99 100 · max 100" }]
+    },
+    {
+      "name": "histogram upper bound from 32",
+      "steps": [[{ "histogram": "gw_batch", "unit": "none", "labels": {}, "record": [32, 32, 32, 32, 100] }]],
+      "expected": [{ "name": "gw_batch", "labels": "", "value": "n 5 · avg 45.6 · p50 33 · p90 100 · p99 100 · max 100" }]
+    },
+    {
+      "name": "gauge keeps the last value",
+      "steps": [
+        [{ "gauge": "sys_cpu_total_pct", "unit": "pct", "labels": {}, "set": 10.0 }],
+        [{ "gauge": "sys_cpu_total_pct", "unit": "pct", "labels": {}, "set": 34.0 }]
+      ],
+      "expected": [{ "name": "sys_cpu_total_pct", "labels": "", "value": "34 %" }]
+    },
+    {
+      "name": "gauge kept across intervals",
+      "steps": [[{ "gauge": "sys_cpu_total_pct", "unit": "pct", "labels": {}, "set": 34.0 }], []],
+      "expected": [{ "name": "sys_cpu_total_pct", "labels": "", "value": "34 %" }]
+    },
+    {
+      "name": "gauge scaled",
+      "steps": [[{ "gauge": "sys_ram_used_mb", "unit": "mb", "labels": {}, "set": 2150.4 }]],
+      "expected": [{ "name": "sys_ram_used_mb", "labels": "", "value": "2.15 GB" }]
+    },
+    {
+      "name": "gauge below one",
+      "steps": [[{ "gauge": "sys_cpu_total_pct", "unit": "pct", "labels": {}, "set": 0.4 }]],
+      "expected": [{ "name": "sys_cpu_total_pct", "labels": "", "value": "0.4 %" }]
+    },
+    {
+      "name": "unit comes from registration, not the name",
+      "steps": [[{ "gauge": "gw_queue_depth_ns", "unit": "none", "labels": {}, "set": 1500 }]],
+      "expected": [{ "name": "gw_queue_depth_ns", "labels": "", "value": "1.5k" }]
+    },
+    {
+      "name": "tie rounds to even",
+      "steps": [[{ "gauge": "sys_cpu_total_pct", "unit": "pct", "labels": {}, "set": 1.0625 }]],
+      "expected": [{ "name": "sys_cpu_total_pct", "labels": "", "value": "1.06 %" }]
+    }
+  ],
+  "host": [
+    "sys_cpu_total_pct",
+    "sys_cpu_process_pct",
+    "sys_cpu_temp_c",
+    "sys_ram_total_mb",
+    "sys_ram_used_mb",
+    "sys_ram_process_mb",
+    "sys_disk_read_bytes",
+    "sys_disk_written_bytes",
+    "sys_net_rx_bytes",
+    "sys_net_tx_bytes"
+  ]
+}
