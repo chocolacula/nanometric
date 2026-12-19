@@ -1,6 +1,10 @@
 <p align="center">
   <img src="logo.png" alt="logo" width="500" />
 </p>
+<p align="center">
+  <a href="https://github.com/chocolacula/nanometric/actions/workflows/test.yml"><img src="https://github.com/chocolacula/nanometric/actions/workflows/test.yml/badge.svg" alt="Test"/></a>
+  <a href="https://codecov.io/gh/chocolacula/nanometric"><img src="https://codecov.io/gh/chocolacula/nanometric/graph/badge.svg" alt="Coverage"/></a>
+</p>
 
 In-process metrics for HFT and other low-latency systems. Code records counters,
 gauges and histograms, the library keeps them in memory. The client reads them

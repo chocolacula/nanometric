@@ -1,5 +1,8 @@
 set_xmakever("3.0.0")
 
+set_project("nanometric")
+set_version("0.0.0")
+
 includes("xmake/*.lua")
 
 add_rules("mode.debug", "mode.release")

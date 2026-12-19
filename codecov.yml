@@ -1,0 +1,11 @@
+flag_management:
+  default_rules:
+    # A commit whose job fails or skips keeps that language's last report.
+    carryforward: true
+  individual_flags:
+    - name: cpp
+      paths:
+        - cpp/
+    - name: rust
+      paths:
+        - rust/

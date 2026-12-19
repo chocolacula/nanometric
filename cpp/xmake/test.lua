@@ -14,7 +14,7 @@ rule("test")
       return
     end
 
-    if not get_config("tests") then
+    if not has_config("test") then
       target:set("enabled", false)
       return
     end

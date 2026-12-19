@@ -42,9 +42,29 @@ jobs:
         working-directory: cpp
         run: xmake preset --toolchain=clang dev
 
-      - name: Test
+      # The coverage task looks for unversioned llvm-profdata and llvm-cov on PATH.
+      # They must be the same LLVM version as clang, which the default packages are.
+      - name: Install LLVM tools
+        run: sudo apt-get update && sudo apt-get install -y llvm
+
+      - name: Test with coverage
+        id: coverage
         working-directory: cpp
-        run: xmake test
+        run: xmake coverage
+
+      # xmake test reports only passed or failed, so run the tests again to show their output.
+      - name: Show test output
+        if: failure() && steps.coverage.outcome == 'failure'
+        working-directory: cpp
+        run: xmake run nanometric_test
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: cpp/build/coverage/lcov.info
+          flags: cpp
+          disable_search: true
 
   rust:
     runs-on: ubuntu-26.04
@@ -60,5 +80,18 @@ jobs:
         with:
           workspaces: rust
 
-      - name: Test
-        run: cargo test
+      - name: Install coverage tools
+        run: rustup component add llvm-tools-preview
+
+      - uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Test with coverage
+        run: cargo llvm-cov --lcov --output-path lcov.info
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: rust/lcov.info
+          flags: rust
+          disable_search: true

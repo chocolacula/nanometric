@@ -1,3 +1,7 @@
 version: 0.0.0
 
 template: "$major.$minor.$patch"
+
+source:
+  - file: ./cpp/xmake.lua
+    template: set_version("$version")
