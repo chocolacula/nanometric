@@ -1,7 +1,7 @@
 set_xmakever("3.0.0")
 
 set_project("nanometric")
-set_version("0.0.0")
+set_version("0.0.1")
 
 includes("xmake/*.lua")
 
