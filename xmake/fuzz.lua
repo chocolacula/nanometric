@@ -64,12 +64,21 @@ task("fuzz")
                     table.insert(targets, t)
                 end
             end
-            -- assert(#targets > 0, "no fuzz targets, configure with `xmake preset check`")
-            -- table.sort(targets, function (a, b) return a:name() < b:name() end)
+            assert(#targets > 0, "no fuzz targets, configure with `xmake preset fuzz`")
+
+            -- Fuzz runs are long and target order varies between runs, so sort
+            -- to run the targets in the same order every time.
+            table.sort(targets, function (a, b) return a:name() < b:name() end)
             return targets
         end
 
-        for _, t in ipairs(selected()) do
+        -- Build targets before the run
+        local targets = selected()
+        os.execv("xmake", table.join({ "build" }, table.imap(targets, function (_, t)
+            return t:name()
+        end)))
+
+        for _, t in ipairs(targets) do
             local corpus = path.join(t:scriptdir(), "corpus", t:name())
             os.mkdir(corpus)
             os.execv(t:targetfile(), {

@@ -13,11 +13,20 @@ rule("coverage")
     if not val then
       return
     end
+
+    if not target:has_tool("cxx", "clang", "clangxx") then
+      raise("coverage needs clang, configure with --toolchain=clang")
+    end
+
     -- Optimized code folds and inlines regions, so counters only map back to
     -- source at -O0. This overrides the mode, coverage is the stronger request.
     target:set("optimize", "none")
     target:set("symbols", "debug")
-    target:add("cxflags", "-fprofile-instr-generate", "-fcoverage-mapping")
+
+    -- Coverage data goes to build/coverage, not to default.profraw in the current directory.
+    local profile = path.join(os.projectdir(), get_config("builddir") or "build", "coverage",
+      "%m.profraw")
+    target:add("cxflags", "-fprofile-instr-generate=" .. profile, "-fcoverage-mapping")
     target:add("ldflags", "-fprofile-instr-generate")
     -- The build cache compiles a temporary preprocessed copy, and llvm-cov then
     -- maps every region onto that vanished path instead of the real source.
@@ -39,6 +48,7 @@ task("coverage")
   on_run(function()
     import("core.base.option")
     import("core.project.config")
+    import("core.project.project")
 
     -- Apple ships the LLVM tools inside the toolchain, not on PATH.
     local function llvm_tool(name)
@@ -87,11 +97,20 @@ task("coverage")
       config.get("mode"))
     local nm = llvm_tool("llvm-nm")
 
-    -- Pair every selected test binary with -object, or describe the first one
+    -- Test binaries, plus the binaries a target marks with
+    -- set_values("coverage.report", true), such as tools the tests run.
+    local binaries = os.files(path.join(modedir, "*_test"))
+    for _, target in pairs(project.targets()) do
+      if target:values("coverage.report") then
+        table.insert(binaries, path.absolute(target:targetfile(), os.projectdir()))
+      end
+    end
+
+    -- Pair every selected binary with -object, or describe the first one
     -- that links without counters.
     local function collect()
       local objects = {}
-      for _, binary in ipairs(os.files(path.join(modedir, "*_test"))) do
+      for _, binary in ipairs(binaries) do
         if not targets or table.contains(targets, path.basename(binary)) then
           local symbols = try { function() return os.iorunv(nm, { binary }) end } or ""
           if symbols:find("llvm_profile", 1, true) then
@@ -120,7 +139,7 @@ task("coverage")
       end
     end
     if #objects == 0 then
-      raise("coverage: no instrumented test binaries found")
+      raise("coverage: no instrumented binaries found")
     end
 
     -- %m makes the runtime merge every process into one file per binary

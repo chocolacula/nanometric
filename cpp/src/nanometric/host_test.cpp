@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <optional>
@@ -66,7 +67,7 @@ TEST(Host, Sample) {
   host::Reading no_temperature = two_seconds;
   no_temperature.temperature = std::nullopt;
 
-  const Values expected = {
+  const Values busy = {
       {"sys_cpu_total_pct", 30},
       {"sys_cpu_process_pct", 5},
       {"sys_cpu_temp_c", 61.5},
@@ -79,12 +80,12 @@ TEST(Host, Sample) {
       {"sys_net_tx_bytes", 1'000'000},
   };
   auto with = [&](const std::string& name, double value) {
-    Values result = expected;
+    Values result = busy;
     result.at(name) = value;
     return result;
   };
   auto without_temperature = [&] {
-    Values result = expected;
+    Values result = busy;
     result.erase("sys_cpu_temp_c");
     return result;
   };
@@ -101,29 +102,35 @@ TEST(Host, Sample) {
       {"sys_net_tx_bytes", 0},
   };
 
-  struct Case {
-    std::string_view name;
-    host::Reading after;
-    bool sensor;
-    Values expected;
-  };
-  const Case cases[] = {
-      {"two seconds", two_seconds, true, expected},
-      {"nothing changed", kBefore, true, idle},
-      {"counters went back", counters_back, true, with("sys_net_rx_bytes", 0)},
-      {"no temperature keeps the last", no_temperature, true, with("sys_cpu_temp_c", 0)},
-      {"without sensor", two_seconds, false, without_temperature()},
-  };
-  for (const auto& c : cases) {
-    SCOPED_TRACE(c.name);
-    Registry registry;
-    std::vector<host::Reading> readings = {kBefore, c.after};
-    Host host(
-        registry, [&, next = std::size_t{0}]() mutable { return readings.at(next++); }, c.sensor);
-    host.sample();
+  auto check =
+      [](std::string_view name, const host::Reading& after, bool sensor, const Values& expected) {
+        SCOPED_TRACE(name);
+        Registry registry;
+        const std::vector<host::Reading> readings = {kBefore, after};
+        Host host(
+            registry, [&, next = std::size_t{0}]() mutable { return readings.at(next++); }, sensor);
+        host.sample();
 
-    EXPECT_EQ(values(registry), c.expected);
-  }
+        EXPECT_EQ(values(registry), expected);
+      };
+  check("two seconds", two_seconds, true, busy);
+  check("nothing changed", kBefore, true, idle);
+  check("counters went back", counters_back, true, with("sys_net_rx_bytes", 0));
+  check("no temperature", no_temperature, true, with("sys_cpu_temp_c", 0));
+  check("without sensor", two_seconds, false, without_temperature());
+}
+
+// A sample without a temperature keeps the one read before.
+TEST(Host, KeepsTemperature) {
+  host::Reading no_temperature = kBefore;
+  no_temperature.temperature = std::nullopt;
+  const std::vector<host::Reading> readings = {kBefore, kBefore, no_temperature};
+  Registry registry;
+  Host host(registry, [&, next = std::size_t{0}]() mutable { return readings.at(next++); }, true);
+  host.sample();
+  host.sample();
+
+  EXPECT_EQ(values(registry).at("sys_cpu_temp_c"), 50);
 }
 
 TEST(Host, EmptySensor) {

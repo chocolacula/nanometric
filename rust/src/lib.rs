@@ -245,6 +245,8 @@ fn mismatch(name: &str) -> ! {
 
 #[cfg(test)]
 mod tests {
+  use scoped_trace::scoped_trace;
+
   use std::panic::{AssertUnwindSafe, catch_unwind};
   use std::sync::Arc;
 
@@ -286,12 +288,9 @@ mod tests {
     registry.write_to(&mut snapshot);
     let mut totals: Vec<u64> = snapshot.counters().iter().map(|c| c.value.total).collect();
     totals.sort();
-    assert!(Arc::ptr_eq(&first, &again), "registered again is the same");
-    assert_eq!(
-      totals,
-      [3, 4, 5],
-      "same name and labels in the same order is one metric, in another order another one"
-    );
+    assert!(Arc::ptr_eq(&first, &again));
+    // Same name and labels in the same order is one metric, in another order another one.
+    assert_eq!(totals, [3, 4, 5]);
   }
 
   #[test]
@@ -300,8 +299,8 @@ mod tests {
     registry.counter("gw_messages", Unit::None, &[], Per::None);
     registry.gauge("gw_queue_depth", Unit::None, &[]);
     let check = |name: &str, register: &dyn Fn()| {
-      let result = catch_unwind(AssertUnwindSafe(register));
-      assert!(result.is_err(), "{name}");
+      scoped_trace!("{name}");
+      assert!(catch_unwind(AssertUnwindSafe(register)).is_err());
     };
     check("gauge over a counter", &|| {
       registry.gauge("gw_messages", Unit::None, &[]);
@@ -343,7 +342,10 @@ mod tests {
       snapshot.gauges(),
       [gauge("sys_cpu_total_pct", &labels, Unit::Pct, 34.0)]
     );
-    assert!(snapshot.counters().is_empty() && snapshot.histograms().is_empty());
+    assert_eq!(
+      (snapshot.counters().len(), snapshot.histograms().len()),
+      (0, 0)
+    );
 
     registry
       .gauge("sys_cpu_total_pct", Unit::Pct, &labels)

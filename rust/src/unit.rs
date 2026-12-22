@@ -56,26 +56,27 @@ impl Unit {
 
 #[cfg(test)]
 mod tests {
+  use scoped_trace::scoped_trace;
+
   use super::Unit;
 
   #[test]
   fn numbers() {
-    let cases = [
-      ("zero", 0.0, Unit::None, "0"),
-      ("small", 0.000123, Unit::None, "0.000123"),
-      ("rounds up a digit", 9.996, Unit::None, "10"),
-      ("hundreds", 123.4, Unit::None, "123"),
-      ("below the next unit", 999.4, Unit::None, "999"),
-      ("rounds to 1000 before scaling", 999.6, Unit::None, "1000"),
-      ("next unit", 1000.0, Unit::None, "1k"),
-      ("past the last unit", 5e12, Unit::Ns, "5000 s"),
-      ("single unit", 1500.0, Unit::Pct, "1500 %"),
-      ("negative", -2150.4, Unit::Mb, "-2.15 GB"),
-    ];
-    for (name, x, unit, expected) in cases {
-      let mut text = String::new();
-      unit.format_to(x, &mut text);
-      assert_eq!(text, expected, "{name}");
-    }
+    let check = |name: &str, x: f64, unit: Unit, expected: &str| {
+      scoped_trace!("{name}");
+      let mut actual = String::new();
+      unit.format_to(x, &mut actual);
+      assert_eq!(actual, expected);
+    };
+    check("zero", 0.0, Unit::None, "0");
+    check("small", 0.000123, Unit::None, "0.000123");
+    check("rounds up a digit", 9.996, Unit::None, "10");
+    check("hundreds", 123.4, Unit::None, "123");
+    check("below the next unit", 999.4, Unit::None, "999");
+    check("rounds to 1000 before scaling", 999.6, Unit::None, "1000");
+    check("next unit", 1000.0, Unit::None, "1k");
+    check("past the last unit", 5e12, Unit::Ns, "5000 s");
+    check("single unit", 1500.0, Unit::Pct, "1500 %");
+    check("negative", -2150.4, Unit::Mb, "-2.15 GB");
   }
 }

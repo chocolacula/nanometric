@@ -156,28 +156,25 @@ impl Histogram {
 
 #[cfg(test)]
 mod tests {
+  use scoped_trace::scoped_trace;
+
   use super::{BUCKETS, Histogram};
   use crate::{Registry, Snapshot, Unit};
 
   #[test]
   fn buckets() {
-    let cases = [
-      ("zero", 0, 0, 0),
-      ("last exact", 31, 31, 31),
-      ("first shared", 32, 32, 33),
-      ("shares with 32", 33, 32, 33),
-      ("next after 32", 34, 33, 35),
-      ("power of two", 1024, 112, 1087),
-      ("max", u64::MAX, BUCKETS - 1, u64::MAX),
-    ];
-    for (name, value, expected_index, expected_upper) in cases {
-      let index = Histogram::index(value);
-      assert_eq!(
-        (index, Histogram::upper(index)),
-        (expected_index, expected_upper),
-        "{name}"
-      );
-    }
+    let check = |name: &str, value: u64, index: usize, upper: u64| {
+      scoped_trace!("{name}");
+      let actual = Histogram::index(value);
+      assert_eq!((actual, Histogram::upper(actual)), (index, upper));
+    };
+    check("zero", 0, 0, 0);
+    check("last exact", 31, 31, 31);
+    check("first shared", 32, 32, 33);
+    check("shares with 32", 33, 32, 33);
+    check("next after 32", 34, 33, 35);
+    check("power of two", 1024, 112, 1087);
+    check("max", u64::MAX, BUCKETS - 1, u64::MAX);
   }
 
   #[test]
@@ -186,27 +183,17 @@ mod tests {
       assert_eq!(
         Histogram::index(Histogram::upper(i - 1) + 1),
         i,
-        "bucket {i} starts after {}",
-        i - 1
+        "bucket {i}"
       );
     }
   }
 
+  /// The exact values behind the specs, which show them rounded. The clamp to the max
+  /// and the bucket's upper bound are in the spec "histogram covers the last interval".
   #[test]
   fn values() {
-    let cases = [
-      ("empty", &[][..], (0, 0.0, 0, 0, 0, 0)),
-      ("one", &[5], (1, 5.0, 5, 5, 5, 5)),
-      // 32 shares its bucket with 33, the bound is clamped to the max.
-      ("clamped to the max", &[32], (1, 32.0, 32, 32, 32, 32)),
-      // 2000 falls in the bucket of 1984 to 2047.
-      (
-        "upper bound of the bucket",
-        &[1000, 2000, 50000],
-        (3, 53000.0 / 3.0, 2047, 50000, 50000, 50000),
-      ),
-    ];
-    for (name, samples, expected) in cases {
+    let check = |name: &str, samples: &[u64], expected: (u64, f64, u64, u64, u64, u64)| {
+      scoped_trace!("{name}");
       let registry = Registry::new();
       let histogram = registry.histogram("gw_batch", Unit::None, &[]);
       for &sample in samples {
@@ -215,11 +202,9 @@ mod tests {
       let mut snapshot = Snapshot::default();
       registry.write_to(&mut snapshot);
       let v = &snapshot.histograms()[0].value;
-      assert_eq!(
-        (v.count, v.avg, v.p50, v.p90, v.p99, v.max),
-        expected,
-        "{name}"
-      );
-    }
+      assert_eq!((v.count, v.avg, v.p50, v.p90, v.p99, v.max), expected);
+    };
+    check("empty", &[], (0, 0.0, 0, 0, 0, 0));
+    check("one", &[5], (1, 5.0, 5, 5, 5, 5));
   }
 }

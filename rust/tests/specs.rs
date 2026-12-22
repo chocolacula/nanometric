@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Duration;
 
 use nanometric::{Host, Labels, Per, Registry, Snapshot, Unit};
+use scoped_trace::scoped_trace;
 use serde_json::Value;
 
 fn unit(name: &str) -> Unit {
@@ -103,6 +104,7 @@ fn specs() {
 
   for scenario in specs["scenarios"].as_array().unwrap() {
     let name = scenario["name"].as_str().unwrap();
+    scoped_trace!("{name}");
     let now_ms = Arc::new(AtomicU64::new(0));
     let clock = now_ms.clone();
     let registry = Registry::with_clock(move || Duration::from_millis(clock.load(Relaxed)));
@@ -128,7 +130,7 @@ fn specs() {
       })
       .collect();
     expected.sort();
-    assert_eq!(rows(&registry), expected, "{name}");
+    assert_eq!(rows(&registry), expected);
   }
 }
 
@@ -161,8 +163,5 @@ fn host() {
     .filter(|name| sensor.is_some() || name != "sys_cpu_temp_c")
     .collect();
   expected.sort();
-  assert_eq!(
-    actual, expected,
-    "a machine without sensors has no temperature"
-  );
+  assert_eq!(actual, expected);
 }

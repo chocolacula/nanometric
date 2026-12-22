@@ -64,21 +64,22 @@ impl<'a> IntoIterator for &'a Labels {
 
 #[cfg(test)]
 mod tests {
+  use scoped_trace::scoped_trace;
+
   use super::Labels;
 
   #[test]
   fn format() {
-    let cases = [
-      ("none", &[][..], ""),
-      ("one", &[("venue", "okx")], "venue=okx"),
-      (
-        "registration order",
-        &[("venue", "okx"), ("conn", "1")],
-        "venue=okx conn=1",
-      ),
-    ];
-    for (name, labels, expected) in cases {
-      assert_eq!(Labels::new(labels).format(), expected, "{name}");
-    }
+    let check = |name: &str, labels: &[(&str, &str)], expected: &str| {
+      scoped_trace!("{name}");
+      assert_eq!(Labels::new(labels).format(), expected);
+    };
+    check("none", &[], "");
+    check("one", &[("venue", "okx")], "venue=okx");
+    check(
+      "registration order",
+      &[("venue", "okx"), ("conn", "1")],
+      "venue=okx conn=1",
+    );
   }
 }

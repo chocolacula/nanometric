@@ -14,6 +14,11 @@ rule("test")
       return
     end
 
+    if not has_config("test") then
+      target:set("enabled", false)
+      return
+    end
+
     target:set("kind", "binary")
     target:set("group", "test")
     target:set("default", false)

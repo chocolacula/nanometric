@@ -8,4 +8,5 @@ sysinfo = { version = "0.40.5", default-features = false, features = ["component
 thiserror = "2.0.21"
 
 [dev-dependencies]
+scoped_trace = { git = "https://github.com/chocolacula/scoped_trace" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }

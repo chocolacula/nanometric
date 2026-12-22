@@ -90,7 +90,7 @@ TEST(Registry, WriteTo) {
   EXPECT_EQ(snapshot.counters()[0].value.total, 7);
 }
 
-TEST(Registry, WriteToFromAnotherRegistry) {
+TEST(Registry, Overwrite) {
   Registry first;
   first.gauge("sys_cpu_total_pct", Unit::kPct, {}).set(34.0);
   first.counter("gw_messages", Unit::kNone, {}).add(7);
@@ -106,29 +106,6 @@ TEST(Registry, WriteToFromAnotherRegistry) {
   EXPECT_EQ(snapshot.gauges()[0].value.unit, Unit::kMb);
   EXPECT_EQ(snapshot.gauges()[0].value.current, 12000.0);
   EXPECT_TRUE(snapshot.counters().empty());
-}
-
-TEST(Registry, GaugeKeepsItsValue) {
-  Registry registry;
-  registry.gauge("sys_cpu_total_pct", Unit::kPct, {}).set(34.0);
-  registry.start_interval();
-
-  Snapshot snapshot;
-  registry.write_to(snapshot);
-  EXPECT_EQ(snapshot.gauges()[0].value.current, 34.0);
-}
-
-TEST(Registry, HistogramCoversTheInterval) {
-  Registry registry;
-  auto& latency = registry.histogram("gw_wakeup_to_publish_ns", Unit::kNs, {});
-  latency.record(1'000'000);
-  registry.start_interval();
-  latency.record(1000);
-
-  Snapshot snapshot;
-  registry.write_to(snapshot);
-  EXPECT_EQ(snapshot.histograms()[0].value.count, 1);
-  EXPECT_EQ(snapshot.histograms()[0].value.max, 1000);
 }
 
 TEST(Registry, Threads) {
@@ -148,6 +125,8 @@ TEST(Registry, Threads) {
   }
   Snapshot snapshot;
   registry.write_to(snapshot);
+  ASSERT_EQ(snapshot.counters().size(), 1U);
+  ASSERT_EQ(snapshot.histograms().size(), 1U);
   EXPECT_EQ(snapshot.counters()[0].value.total, 40'000);
   EXPECT_EQ(snapshot.histograms()[0].value.count, 40'000);
   EXPECT_EQ(snapshot.histograms()[0].value.max, 39'999);

@@ -14,13 +14,14 @@ rule("bench")
       return
     end
 
-    if not get_config("bench") then
+    if not has_config("bench") then
       target:set("enabled", false)
       return
     end
 
     target:set("kind", "binary")
     target:set("group", "bench")
+    target:set("default", false)
     target:add("packages", "benchmark")
   end)
 rule_end()

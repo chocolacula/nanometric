@@ -7,20 +7,13 @@
 namespace nanometric {
 
 TEST(Labels, Format) {
-  struct Case {
-    std::string_view name;
-    Labels labels;
-    std::string_view expected;
+  auto check = [](std::string_view name, const Labels& labels, std::string_view expected) {
+    SCOPED_TRACE(name);
+    EXPECT_EQ(labels.format(), expected);
   };
-  const Case cases[] = {
-      {"none", {}, ""},
-      {"one", {{"venue", "okx"}}, "venue=okx"},
-      {"registration order", {{"venue", "okx"}, {"conn", "1"}}, "venue=okx conn=1"},
-  };
-  for (const auto& c : cases) {
-    SCOPED_TRACE(c.name);
-    EXPECT_EQ(c.labels.format(), c.expected);
-  }
+  check("none", {}, "");
+  check("one", {{"venue", "okx"}}, "venue=okx");
+  check("registration order", {{"venue", "okx"}, {"conn", "1"}}, "venue=okx conn=1");
 }
 
 }  // namespace nanometric

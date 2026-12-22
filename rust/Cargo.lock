@@ -58,6 +58,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "nanometric"
 version = "0.1.0"
 dependencies = [
+ "scoped_trace",
  "serde_json",
  "sysinfo",
  "thiserror",
@@ -108,6 +109,11 @@ checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "scoped_trace"
+version = "0.1.0"
+source = "git+https://github.com/chocolacula/scoped_trace#161513d14d5b66a59e5045dcff9469c67c50ed0a"
 
 [[package]]
 name = "serde"

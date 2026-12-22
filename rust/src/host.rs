@@ -193,6 +193,7 @@ impl Host {
 
 #[cfg(test)]
 mod tests {
+  use scoped_trace::scoped_trace;
   use sysinfo::{Components, Networks};
 
   use std::collections::BTreeMap;
@@ -269,25 +270,22 @@ mod tests {
   #[test]
   fn unknown() {
     let registry = Registry::new();
-    let interface = any_interface();
-    let cases = [
-      (
-        "unknown sensor",
-        Some("no such sensor"),
-        interface.as_str(),
-        "sensor",
-      ),
-      ("unknown interface", None, "no-such-if", "interface"),
-    ];
-    for (name, sensor, interface, expected) in cases {
-      let error = Host::new(&registry, sensor, interface).err();
-      let actual = match error {
+    let check = |name: &str, sensor: Option<&str>, interface: &str, expected: &str| {
+      scoped_trace!("{name}");
+      let actual = match Host::new(&registry, sensor, interface).err() {
         Some(Error::UnknownSensor { .. }) => "sensor",
         Some(Error::UnknownInterface { .. }) => "interface",
-        Some(Error::System(error)) => panic!("{name}: {error}"),
+        Some(Error::System(error)) => panic!("{error}"),
         None => "none",
       };
-      assert_eq!(actual, expected, "{name}");
-    }
+      assert_eq!(actual, expected);
+    };
+    check(
+      "unknown sensor",
+      Some("no such sensor"),
+      &any_interface(),
+      "sensor",
+    );
+    check("unknown interface", None, "no-such-if", "interface");
   }
 }

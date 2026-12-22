@@ -35,7 +35,8 @@ struct Reading {
 
 }  // namespace host
 
-/// The host metrics of `README.md`, read from the operating system.
+/// The host metrics of `README.md`, read from the operating system. The registry given
+/// to a constructor must outlive the `Host`.
 class Host {
  public:
   using Source = std::function<host::Reading()>;
