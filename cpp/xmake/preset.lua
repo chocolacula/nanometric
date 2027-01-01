@@ -4,7 +4,7 @@ task("preset")
     usage = "xmake preset [name]",
     description = "Configure a named build configuration",
     options = {
-      { nil, "name", "v", "dev", "dev, fuzz or release" },
+      { nil, "name", "v", "dev", "dev, tsan, fuzz or release" },
       { nil, "toolchain", "kv", nil, "override the preset toolchain" },
     },
   }
@@ -15,6 +15,7 @@ task("preset")
     -- from whatever was configured before.
     local presets = {
       dev     = { "-m", "debug",    "--sanitize=address", "--coverage=y"},
+      tsan    = { "-m", "debug",    "--sanitize=thread",  "--coverage=n"},
       fuzz    = { "-m", "fuzz",     "--sanitize=address", "--coverage=n", "--bench=n"},
       release = { "-m", "release",  "--sanitize=none",    "--coverage=n"},
     }
